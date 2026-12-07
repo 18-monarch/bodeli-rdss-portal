@@ -26,6 +26,10 @@ Configure values in Vercel Project Settings → Environment Variables. Never com
 
 The `BOOTSTRAP_ADMIN_TOKEN` must be stored as a sensitive Vercel environment variable. It is used only when the Division Admin credential account does not yet exist.
 
+## Language preference schema migration
+
+Apply `db/migrations/20261207_add_preferred_language.sql` using the direct connection for the target Neon branch before deploying the application code to that environment. The staging branch has already received this additive migration. Apply it to the separate production branch only as part of the production release, before production code is deployed. The migration defaults existing and new accounts to English and allows only `en`, `hi` or `gu`.
+
 ## Initial administrator setup
 
 1. Deploy the application to the target environment.
@@ -50,6 +54,7 @@ Revoking a staff account or changing its SDN assignment invalidates existing ses
 ## Release checklist
 
 1. Confirm the GitHub default branch is `main` and CI passes.
+2. Confirm the target Neon branch has the `preferred_language` migration before deploying the matching application code.
 2. Confirm Preview uses the staging connection and Production uses the separate Production connection.
 3. Complete the initial Division Admin setup in the target environment.
 4. Test SDN Staff cross-SDN detail denial, Division Admin access, staff provisioning/reset, session revocation, duplicate TS rejection, correction reason, soft deletion and audit trail.
