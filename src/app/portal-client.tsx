@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import LanguageSwitcher from "@/components/language-switcher";
+import { localizeNode, type Language } from "@/lib/i18n";
 import type { MaterialCategory, MaterialInput } from "@/lib/materials";
 
-type User = { email: string; displayName: string; role: "DIVISION_ADMIN" | "SDN_STAFF"; sdnId: string | null; sdnName: string | null };
+type User = { email: string; displayName: string; role: "DIVISION_ADMIN" | "SDN_STAFF"; sdnId: string | null; sdnName: string | null; preferredLanguage: Language };
 type Catalog = {
   projects: { id: string; name: string; budget_rupees: string }[];
   components: { id: string; project_id: string; name: string }[];
@@ -53,13 +55,15 @@ const currentISOWeek = (dateText: string) => {
 };
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
 const number = (value: string | number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value || 0));
-const humanDate = (value: string) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
-const humanDateTime = (value: string) => value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const localeFor = (language: Language) => language === "hi" ? "hi-IN" : language === "gu" ? "gu-IN" : "en-IN";
+const humanDate = (value: string, language: Language) => value ? new Date(value).toLocaleDateString(localeFor(language), { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const humanDateTime = (value: string, language: Language) => value ? new Date(value).toLocaleString(localeFor(language), { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 const categoryName = (value: string) => categories.find((item) => item.value === value)?.label || value.replaceAll("_", " ");
 
 export default function PortalClient({ initialUser }: { initialUser: User }) {
   const [tab, setTab] = useState("Dashboard");
   const [user] = useState(initialUser);
+  const [language, setLanguage] = useState<Language>(initialUser.preferredLanguage || "en");
   const [period, setPeriod] = useState<Period>("all");
   const [date, setDate] = useState(todayIST());
   const [year, setYear] = useState(Number(todayIST().slice(0, 4)));
@@ -169,6 +173,23 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
   function notify(text: string) {
     setToast(text);
     window.setTimeout(() => setToast(""), 3500);
+  }
+
+  async function changeLanguage(nextLanguage: Language) {
+    if (nextLanguage === language) return;
+    try {
+      const response = await fetch("/api/account/language", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: nextLanguage }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(json.error || "Language preference could not be saved.");
+      setLanguage(nextLanguage);
+      notify("Language preference saved.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Language preference could not be saved.");
+    }
   }
 
   async function logout() {
@@ -383,7 +404,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
     return Array.from(groups.values());
   }, [overview?.components]);
 
-  return (
+  return localizeNode((
     <main className="app-shell">
       <header className="topbar">
         <div className="top-brand">
@@ -393,6 +414,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
         <div className="top-actions">
           <span className="role-chip">{isAdmin ? "DIVISION ADMIN" : user.sdnName?.toUpperCase() + " SDN"}</span>
           <div className="user-meta"><strong>{user.displayName}</strong><span>{user.email}</span></div>
+          <LanguageSwitcher language={language} onChange={(next) => void changeLanguage(next)} />
           <button className="logout-btn" onClick={logout}>Sign out</button>
         </div>
       </header>
@@ -444,7 +466,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             </>}
             {period === "month" && <>
               <label className="filter-control">Year <input type="number" min="2020" max="2100" value={year} onChange={(e) => setYear(Number(e.target.value))} /></label>
-              <label className="filter-control">Month <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(Date.UTC(2020, i, 1)).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" })}</option>)}</select></label>
+              <label className="filter-control">Month <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{new Date(Date.UTC(2020, i, 1)).toLocaleDateString(localeFor(language), { month: "long", timeZone: "UTC" })}</option>)}</select></label>
             </>}
             <span className="inline-note">All reporting periods use confirmation time in IST.</span>
           </div>
@@ -550,9 +572,9 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               <div className="field" style={{ maxWidth: 360, marginBottom: 14 }}><label>Search TS number or SDN</label><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search register…" /></div>
               <div className="table-wrap"><table><thead><tr><th>TS Number</th><th>TS Date</th>{isAdmin && <th>SDN</th>}<th>Project</th><th>Amount</th><th>Components</th><th>Confirmed</th></tr></thead>
                 <tbody>{records.map((item) => <tr key={item.id}>
-                  <td><button className="row-link" onClick={() => setSelected(item)}>{item.ts_number}</button></td><td>{humanDate(item.ts_date)}</td>
+                  <td><button className="row-link" onClick={() => setSelected(item)}>{item.ts_number}</button></td><td>{humanDate(item.ts_date, language)}</td>
                   {isAdmin && <td>{item.sdn_name}</td>}<td>{item.project_name}</td><td className="amount">{money(item.amount_rupees)}</td>
-                  <td>{item.components?.length || 0}</td><td>{humanDateTime(item.confirmed_at)}</td>
+                  <td>{item.components?.length || 0}</td><td>{humanDateTime(item.confirmed_at, language)}</td>
                 </tr>)}</tbody></table></div>
               {!records.length && <div className="empty-state">No confirmed TS entries in this period. New registrations will appear here after confirmation.</div>}
             </div>
@@ -641,9 +663,9 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
       {selected && <div className="modal-backdrop"><div className="modal">
         <button className="modal-close" onClick={() => setSelected(null)}>×</button>
         <p className="eyebrow">CONFIRMED TS RECORD</p><h2>{selected.ts_number}</h2>
-        <p>{selected.sdn_name} · {selected.project_name} · Confirmed {humanDateTime(selected.confirmed_at)}</p>
+        <p>{selected.sdn_name} · {selected.project_name} · Confirmed {humanDateTime(selected.confirmed_at, language)}</p>
         <div className="detail-grid">
-          <div className="detail-item"><span>TS Date</span><strong>{humanDate(selected.ts_date)}</strong></div>
+          <div className="detail-item"><span>TS Date</span><strong>{humanDate(selected.ts_date, language)}</strong></div>
           <div className="detail-item"><span>Amount</span><strong>{money(selected.amount_rupees)}</strong></div>
           <div className="detail-item"><span>TC Capacity</span><strong>{selected.tc_capacity_text || "—"}</strong></div>
           <div className="detail-item"><span>Components</span><strong>{selected.components?.length || 0}</strong></div>
@@ -672,5 +694,5 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
         <div className="modal-actions"><button className="outline-btn" onClick={() => setSelected(null)}>Close</button></div>
       </div></div>}
     </main>
-  );
+  ), language);
 }
