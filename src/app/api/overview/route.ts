@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getPortalAccess } from "@/lib/access";
+import { getPortalAccess, isDivisionAdmin } from "@/lib/access";
 import { getDateRange } from "@/lib/date-range";
 
 export const runtime = "nodejs";
@@ -10,6 +10,10 @@ export async function GET(request: Request) {
   try {
     const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+    const isAdmin = isDivisionAdmin(access);
+    if (!isAdmin && !access.sdnId) {
+      return NextResponse.json({ error: "Your account is not assigned to an SDN." }, { status: 403 });
+    }
     const url = new URL(request.url);
     const range = getDateRange(url);
     const sql = db();
@@ -22,7 +26,7 @@ export async function GET(request: Request) {
         select count(*)::int as ts_count,
           coalesce(sum(amount_rupees), 0)::text as amount_rupees
         from ts_records
-        where status = 'CONFIRMED' and deleted_at is null ${whereDate}
+        where status = 'CONFIRMED' and deleted_at is null and (${isAdmin} or sdn_id = ${access.sdnId}) ${whereDate}
       `,
       sql`
         select s.id, s.name,
@@ -42,7 +46,7 @@ export async function GET(request: Request) {
           from ts_work_lines wl join ts_records t on t.id=wl.ts_id
           where t.sdn_id=s.id and t.status='CONFIRMED' and t.deleted_at is null ${whereDate}
         ) w on true
-        where s.is_active order by s.sort_order
+        where s.is_active and (${isAdmin} or s.id = ${access.sdnId}) order by s.sort_order
       `,
       sql`
         select s.id as sdn_id, s.name as sdn_name, m.category::text as category,
@@ -52,7 +56,7 @@ export async function GET(request: Request) {
         left join ts_records t on t.sdn_id=s.id and t.status='CONFIRMED'
           and t.deleted_at is null ${whereDate}
         left join ts_material_entries m on m.ts_id=t.id
-        where s.is_active
+        where s.is_active and (${isAdmin} or s.id = ${access.sdnId})
         group by s.id,s.name,m.category,m.unit
         having m.category is not null
         order by s.sort_order,m.category
@@ -89,7 +93,7 @@ export async function GET(request: Request) {
               where l.ts_id=t.id and l.component_id=c.id
             ) ${whereDate}
         ) line_totals on true
-        where p.is_active and s.is_active
+        where p.is_active and s.is_active and (${isAdmin} or s.id = ${access.sdnId})
         order by p.display_order,c.display_order,s.sort_order
       `,
     ]);
