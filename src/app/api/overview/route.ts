@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAppAccess } from "@/lib/access";
+import { getPortalAccess } from "@/lib/access";
 import { getDateRange } from "@/lib/date-range";
 
 export const runtime = "nodejs";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     const url = new URL(request.url);
     const range = getDateRange(url);
