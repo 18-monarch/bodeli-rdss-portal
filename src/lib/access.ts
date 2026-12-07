@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import type { Language } from "@/lib/i18n";
 
 export type AppAccess = {
   userId: string;
@@ -11,6 +12,7 @@ export type AppAccess = {
   sdnId: string | null;
   sdnName: string | null;
   mustChangePassword: boolean;
+  preferredLanguage: Language;
 };
 
 export async function getAppAccess(): Promise<AppAccess | null> {
@@ -20,7 +22,8 @@ export async function getAppAccess(): Promise<AppAccess | null> {
   const rows = await db()`
     select ua.id as access_id, ua.auth_user_id as user_id,
       ua.official_email as email, ua.display_name, ua.role::text as role,
-      ua.sdn_id, s.name as sdn_name, ua.must_change_password
+      ua.sdn_id, s.name as sdn_name, ua.must_change_password,
+      coalesce(ua.preferred_language, 'en') as preferred_language
     from user_access ua left join sdns s on s.id = ua.sdn_id
     where ua.auth_user_id = ${session.user.id} and ua.is_active = true
     limit 1
@@ -37,6 +40,7 @@ export async function getAppAccess(): Promise<AppAccess | null> {
     sdnId: rows[0].sdn_id ? String(rows[0].sdn_id) : null,
     sdnName: rows[0].sdn_name ? String(rows[0].sdn_name) : null,
     mustChangePassword: Boolean(rows[0].must_change_password),
+    preferredLanguage: String(rows[0].preferred_language || "en") as Language,
   };
 }
 
