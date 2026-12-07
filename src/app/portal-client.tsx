@@ -430,7 +430,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             ))}
           </nav>
           <div className="sidebar-note">
-            <strong>Live staging data</strong><br />
+            <strong>Live portal data</strong><br />
             Confirmed TS entries refresh automatically. Only Division Admin can correct or soft-delete saved records.
           </div>
         </aside>
@@ -438,8 +438,8 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
         <section className="main-content">
           <div className="page-heading">
             <div>
-              <h1>{tab === "Dashboard" ? "Cumulative Summary" : tab}</h1>
-              <p>{tab === "Dashboard" ? "Division-wide progress and SDN-wise performance for " + (overview?.range.label || "the selected period") + "." :
+              <h1>{tab === "Dashboard" ? (isAdmin ? "Cumulative Summary" : "My SDN Summary") : tab}</h1>
+              <p>{tab === "Dashboard" ? (isAdmin ? "Division-wide progress and SDN-wise performance for " : "Your SDN's progress for ") + (overview?.range.label || "the selected period") + "." :
                 tab === "New TS" ? "Enter a TS record, review all details, then confirm and save." :
                 tab === "TS Register" ? "Confirmed entries available to your role and SDN access." :
                 tab === "Reports" ? "Export period-filtered register and cumulative summaries." :
@@ -477,14 +477,14 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
           {tab === "Dashboard" && (
             <>
               <div className="metric-grid">
-                <div className="metric-card"><div className="metric-label">Confirmed TS Records</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">Across the division</div></div>
+                <div className="metric-card"><div className="metric-label">Confirmed TS Records</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">{isAdmin ? "Across the division" : "Within your assigned SDN"}</div></div>
                 <div className="metric-card"><div className="metric-label">Total TS Amount</div><div className="metric-value">{money(totalAmount, language)}</div><div className="metric-sub">{overview?.range.label || "All time"}</div></div>
-                <div className="metric-card"><div className="metric-label">Active SDNs</div><div className="metric-value">{sdnSummary.length}</div><div className="metric-sub">One shared portal</div></div>
+                <div className="metric-card"><div className="metric-label">{isAdmin ? "Active SDNs" : "Assigned SDN"}</div><div className="metric-value" style={{ fontSize: isAdmin ? undefined : 21 }}>{isAdmin ? sdnSummary.length : (user.sdnName || "—")}</div><div className="metric-sub">{isAdmin ? "One shared portal" : "Your reporting scope"}</div></div>
                 <div className="metric-card"><div className="metric-label">Project Components</div><div className="metric-value">{catalog.components.length}</div><div className="metric-sub">Across both RDSS projects</div></div>
               </div>
 
               <div className="panel">
-                <div className="panel-head"><div><h2>SDN-wise TS Progress</h2><p>Division-wide aggregate summary; individual TS details remain restricted by SDN access.</p></div><span className="panel-kicker">CUMULATIVE</span></div>
+                <div className="panel-head"><div><h2>{isAdmin ? "SDN-wise TS Progress" : "Your SDN TS Progress"}</h2><p>{isAdmin ? "Division-wide aggregate summary; individual TS details remain restricted by SDN access." : "Only your assigned SDN's aggregate data is shown."}</p></div><span className="panel-kicker">CUMULATIVE</span></div>
                 <div className="table-wrap"><table><thead><tr><th>SDN</th><th>TS Count</th><th>Total Amount</th><th>Feeders</th><th>Work Lines</th><th>Relative Activity</th></tr></thead>
                   <tbody>{sdnSummary.map((item) => <tr key={item.id}>
                     <td className="table-primary">{item.name}</td><td>{number(item.ts_count, language)}</td><td className="amount">{money(item.amount_rupees, language)}</td>
@@ -495,7 +495,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               </div>
 
               <div className="panel">
-                <div className="panel-head"><div><h2>Material Cumulative Summary</h2><p>Normalized quantity totals. DODP is counted in Nos.; line materials in km.</p></div></div>
+                <div className="panel-head"><div><h2>{isAdmin ? "Material Cumulative Summary" : "My SDN Material Summary"}</h2><p>Normalized quantity totals. DODP is counted in Nos.; line materials in km.</p></div></div>
                 <div className="table-wrap"><table><thead><tr><th>SDN</th><th>Material</th><th>Quantity</th><th>Unit</th><th>TS Count</th></tr></thead>
                   <tbody>{(overview?.materials || []).map((item, i) => <tr key={item.sdn_id + item.category + i}><td>{item.sdn_name}</td><td className="table-primary">{categoryName(item.category)}</td><td>{number(item.quantity, language)}</td><td>{item.unit}</td><td>{item.ts_count}</td></tr>)}</tbody></table></div>
                 {!(overview?.materials.length) && <div className="empty-state">Material totals will appear once TS records are confirmed.</div>}
@@ -509,12 +509,12 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td>{item.sdn_name}</td>
                       <td>{number(item.ts_count, language)}</td><td className="amount">{money(item.amount_rupees, language)}</td><td>{number(item.work_line_count, language)}</td>
                     </tr>),
-                    <tr className="total-row" key={group.component_id + "-division-total"}>
+                    {isAdmin && <tr className="total-row" key={group.component_id + "-division-total"}>
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td className="table-primary">Division Total</td>
                       <td>{number(group.ts_count, language)}</td><td className="amount">{money(group.amount_rupees, language)}</td><td>{number(group.work_line_count, language)}</td>
-                    </tr>,
+                    </tr>},
                   ])}</tbody></table></div>
-                <p className="inline-note">A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique division-wide TS amount.</p>
+                <p className="inline-note">{isAdmin ? "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique division-wide TS amount." : "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique TS amount within your SDN."}</p>
               </div>
             </>
           )}
@@ -584,7 +584,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             <>
               <div className="metric-grid">
                 <div className="metric-card"><div className="metric-label">Selected Period</div><div className="metric-value" style={{ fontSize: 21 }}>{overview?.range.label || "—"}</div><div className="metric-sub">IST confirmation time</div></div>
-                <div className="metric-card"><div className="metric-label">TS Count</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">Division aggregate</div></div>
+                <div className="metric-card"><div className="metric-label">TS Count</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">{isAdmin ? "Division aggregate" : "Your SDN aggregate"}</div></div>
                 <div className="metric-card"><div className="metric-label">Total Amount</div><div className="metric-value">{money(totalAmount, language)}</div><div className="metric-sub">Confirmed TS amount</div></div>
                 <div className="metric-card"><div className="metric-label">Material Types</div><div className="metric-value">{new Set((overview?.materials || []).map((m) => m.category)).size}</div><div className="metric-sub">With recorded quantity</div></div>
               </div>
