@@ -53,9 +53,9 @@ const currentISOWeek = (dateText: string) => {
   firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
   return 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 86400000));
 };
-const money = (value: string | number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
-const number = (value: string | number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value || 0));
 const localeFor = (language: Language) => language === "hi" ? "hi-IN" : language === "gu" ? "gu-IN" : "en-IN";
+const money = (value: string | number, language: Language) => new Intl.NumberFormat(localeFor(language), { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
+const number = (value: string | number, language: Language) => new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 2 }).format(Number(value || 0));
 const humanDate = (value: string, language: Language) => value ? new Date(value).toLocaleDateString(localeFor(language), { day: "2-digit", month: "short", year: "numeric" }) : "—";
 const humanDateTime = (value: string, language: Language) => value ? new Date(value).toLocaleString(localeFor(language), { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
 const categoryName = (value: string) => categories.find((item) => item.value === value)?.label || value.replaceAll("_", " ");
@@ -477,8 +477,8 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
           {tab === "Dashboard" && (
             <>
               <div className="metric-grid">
-                <div className="metric-card"><div className="metric-label">Confirmed TS Records</div><div className="metric-value">{number(overview?.totals.ts_count || 0)}</div><div className="metric-sub">Across the division</div></div>
-                <div className="metric-card"><div className="metric-label">Total TS Amount</div><div className="metric-value">{money(totalAmount)}</div><div className="metric-sub">{overview?.range.label || "All time"}</div></div>
+                <div className="metric-card"><div className="metric-label">Confirmed TS Records</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">Across the division</div></div>
+                <div className="metric-card"><div className="metric-label">Total TS Amount</div><div className="metric-value">{money(totalAmount, language)}</div><div className="metric-sub">{overview?.range.label || "All time"}</div></div>
                 <div className="metric-card"><div className="metric-label">Active SDNs</div><div className="metric-value">{sdnSummary.length}</div><div className="metric-sub">One shared portal</div></div>
                 <div className="metric-card"><div className="metric-label">Project Components</div><div className="metric-value">{catalog.components.length}</div><div className="metric-sub">Across both RDSS projects</div></div>
               </div>
@@ -487,8 +487,8 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                 <div className="panel-head"><div><h2>SDN-wise TS Progress</h2><p>Division-wide aggregate summary; individual TS details remain restricted by SDN access.</p></div><span className="panel-kicker">CUMULATIVE</span></div>
                 <div className="table-wrap"><table><thead><tr><th>SDN</th><th>TS Count</th><th>Total Amount</th><th>Feeders</th><th>Work Lines</th><th>Relative Activity</th></tr></thead>
                   <tbody>{sdnSummary.map((item) => <tr key={item.id}>
-                    <td className="table-primary">{item.name}</td><td>{number(item.ts_count)}</td><td className="amount">{money(item.amount_rupees)}</td>
-                    <td>{number(item.feeder_count)}</td><td>{number(item.work_line_count)}</td>
+                    <td className="table-primary">{item.name}</td><td>{number(item.ts_count, language)}</td><td className="amount">{money(item.amount_rupees, language)}</td>
+                    <td>{number(item.feeder_count, language)}</td><td>{number(item.work_line_count, language)}</td>
                     <td><div className="bar-track"><div className="bar-fill" style={{ width: (Number(item.ts_count) / maxCount * 100) + "%" }} /></div></td>
                   </tr>)}</tbody></table></div>
                 {!sdnSummary.length && <div className="empty-state">No SDN summary available.</div>}
@@ -497,7 +497,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               <div className="panel">
                 <div className="panel-head"><div><h2>Material Cumulative Summary</h2><p>Normalized quantity totals. DODP is counted in Nos.; line materials in km.</p></div></div>
                 <div className="table-wrap"><table><thead><tr><th>SDN</th><th>Material</th><th>Quantity</th><th>Unit</th><th>TS Count</th></tr></thead>
-                  <tbody>{(overview?.materials || []).map((item, i) => <tr key={item.sdn_id + item.category + i}><td>{item.sdn_name}</td><td className="table-primary">{categoryName(item.category)}</td><td>{number(item.quantity)}</td><td>{item.unit}</td><td>{item.ts_count}</td></tr>)}</tbody></table></div>
+                  <tbody>{(overview?.materials || []).map((item, i) => <tr key={item.sdn_id + item.category + i}><td>{item.sdn_name}</td><td className="table-primary">{categoryName(item.category)}</td><td>{number(item.quantity, language)}</td><td>{item.unit}</td><td>{item.ts_count}</td></tr>)}</tbody></table></div>
                 {!(overview?.materials.length) && <div className="empty-state">Material totals will appear once TS records are confirmed.</div>}
               </div>
 
@@ -507,11 +507,11 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                   <tbody>{componentSummaries.flatMap((group) => [
                     ...group.rows.map((item) => <tr key={group.component_id + "-" + item.sdn_id}>
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td>{item.sdn_name}</td>
-                      <td>{number(item.ts_count)}</td><td className="amount">{money(item.amount_rupees)}</td><td>{number(item.work_line_count)}</td>
+                      <td>{number(item.ts_count, language)}</td><td className="amount">{money(item.amount_rupees, language)}</td><td>{number(item.work_line_count, language)}</td>
                     </tr>),
                     <tr className="total-row" key={group.component_id + "-division-total"}>
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td className="table-primary">Division Total</td>
-                      <td>{number(group.ts_count)}</td><td className="amount">{money(group.amount_rupees)}</td><td>{number(group.work_line_count)}</td>
+                      <td>{number(group.ts_count, language)}</td><td className="amount">{money(group.amount_rupees, language)}</td><td>{number(group.work_line_count, language)}</td>
                     </tr>,
                   ])}</tbody></table></div>
                 <p className="inline-note">A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique division-wide TS amount.</p>
@@ -573,7 +573,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               <div className="table-wrap"><table><thead><tr><th>TS Number</th><th>TS Date</th>{isAdmin && <th>SDN</th>}<th>Project</th><th>Amount</th><th>Components</th><th>Confirmed</th></tr></thead>
                 <tbody>{records.map((item) => <tr key={item.id}>
                   <td><button className="row-link" onClick={() => setSelected(item)}>{item.ts_number}</button></td><td>{humanDate(item.ts_date, language)}</td>
-                  {isAdmin && <td>{item.sdn_name}</td>}<td>{item.project_name}</td><td className="amount">{money(item.amount_rupees)}</td>
+                  {isAdmin && <td>{item.sdn_name}</td>}<td>{item.project_name}</td><td className="amount">{money(item.amount_rupees, language)}</td>
                   <td>{item.components?.length || 0}</td><td>{humanDateTime(item.confirmed_at, language)}</td>
                 </tr>)}</tbody></table></div>
               {!records.length && <div className="empty-state">No confirmed TS entries in this period. New registrations will appear here after confirmation.</div>}
@@ -584,8 +584,8 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             <>
               <div className="metric-grid">
                 <div className="metric-card"><div className="metric-label">Selected Period</div><div className="metric-value" style={{ fontSize: 21 }}>{overview?.range.label || "—"}</div><div className="metric-sub">IST confirmation time</div></div>
-                <div className="metric-card"><div className="metric-label">TS Count</div><div className="metric-value">{number(overview?.totals.ts_count || 0)}</div><div className="metric-sub">Division aggregate</div></div>
-                <div className="metric-card"><div className="metric-label">Total Amount</div><div className="metric-value">{money(totalAmount)}</div><div className="metric-sub">Confirmed TS amount</div></div>
+                <div className="metric-card"><div className="metric-label">TS Count</div><div className="metric-value">{number(overview?.totals.ts_count || 0, language)}</div><div className="metric-sub">Division aggregate</div></div>
+                <div className="metric-card"><div className="metric-label">Total Amount</div><div className="metric-value">{money(totalAmount, language)}</div><div className="metric-sub">Confirmed TS amount</div></div>
                 <div className="metric-card"><div className="metric-label">Material Types</div><div className="metric-value">{new Set((overview?.materials || []).map((m) => m.category)).size}</div><div className="metric-sub">With recorded quantity</div></div>
               </div>
               <div className="panel">
@@ -636,7 +636,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             <div className="panel">
               <div className="panel-head"><div><h2>Audit History</h2><p>Administrative edits, soft deletions, new TS registrations and access changes.</p></div></div>
               <div className="table-wrap"><table><thead><tr><th>Time (IST)</th><th>Actor</th><th>Action</th><th>Entity</th><th>Reason</th></tr></thead><tbody>
-                {audit.map((item) => <tr key={item.id}><td>{humanDateTime(item.created_at)}</td><td>{item.actor_name}<br /><span className="muted">{item.actor_email}</span></td><td className="table-primary">{item.action}</td><td>{item.entity_type} · {item.entity_id.slice(0, 8)}</td><td>{item.reason || "—"}</td></tr>)}
+                {audit.map((item) => <tr key={item.id}><td>{humanDateTime(item.created_at, language)}</td><td>{item.actor_name}<br /><span className="muted">{item.actor_email}</span></td><td className="table-primary">{item.action}</td><td>{item.entity_type} · {item.entity_id.slice(0, 8)}</td><td>{item.reason || "—"}</td></tr>)}
               </tbody></table></div>
               {!audit.length && <div className="empty-state">No audit actions have been recorded yet.</div>}
             </div>
@@ -652,8 +652,8 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
         <div className="detail-grid">
           <div className="detail-item"><span>SDN</span><strong>{catalog.sdns.find((s) => s.id === form.sdnId)?.name || form.sdnId}</strong></div>
           <div className="detail-item"><span>TS Number</span><strong>{form.tsNumber}</strong></div>
-          <div className="detail-item"><span>TS Date</span><strong>{humanDate(form.tsDate)}</strong></div>
-          <div className="detail-item"><span>Amount</span><strong>{money(form.amountRupees)}</strong></div>
+          <div className="detail-item"><span>TS Date</span><strong>{humanDate(form.tsDate, language)}</strong></div>
+          <div className="detail-item"><span>Amount</span><strong>{money(form.amountRupees, language)}</strong></div>
           <div className="detail-item"><span>Project</span><strong>{catalog.projects.find((p) => p.id === form.projectId)?.name || "—"}</strong></div>
           <div className="detail-item"><span>Components selected</span><strong>{componentIds.length}</strong></div>
         </div>
@@ -666,7 +666,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
         <p>{selected.sdn_name} · {selected.project_name} · Confirmed {humanDateTime(selected.confirmed_at, language)}</p>
         <div className="detail-grid">
           <div className="detail-item"><span>TS Date</span><strong>{humanDate(selected.ts_date, language)}</strong></div>
-          <div className="detail-item"><span>Amount</span><strong>{money(selected.amount_rupees)}</strong></div>
+          <div className="detail-item"><span>Amount</span><strong>{money(selected.amount_rupees, language)}</strong></div>
           <div className="detail-item"><span>TC Capacity</span><strong>{selected.tc_capacity_text || "—"}</strong></div>
           <div className="detail-item"><span>Components</span><strong>{selected.components?.length || 0}</strong></div>
         </div>
@@ -674,7 +674,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
           {selected.work_lines?.length ? selected.work_lines.map((line) => <p key={line.id} className="inline-note"><strong>{line.type === "FEEDER" ? "Feeder" : "Work line"}:</strong> {line.name} {line.remarks || ""}</p>) : <p className="inline-note">No feeder or work-line details saved.</p>}
         </div>
         <div className="subsection"><div className="subsection-head"><h3>Materials</h3></div>
-          {selected.materials?.length ? selected.materials.map((item) => <p key={item.id} className="inline-note">{categoryName(item.category)} · {item.specification} · {number(item.quantity)} {item.unit}</p>) : <p className="inline-note">No materials saved.</p>}
+          {selected.materials?.length ? selected.materials.map((item) => <p key={item.id} className="inline-note">{categoryName(item.category)} · {item.specification} · {number(item.quantity, language)} {item.unit}</p>) : <p className="inline-note">No materials saved.</p>}
         </div>
         <div className="subsection"><div className="subsection-head"><h3>Attached TS Copies</h3><span className="badge-muted">PDF / JPG / PNG · 4 MB max</span></div>
           {attachments.map((item) => <p key={item.id} className="inline-note"><a href={"/api/attachments/" + item.id} target="_blank" rel="noreferrer">{item.file_name}</a> · {Math.round(item.byte_size / 1024)} KB</p>)}
