@@ -22,8 +22,6 @@ export async function GET(request: Request) {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Bodeli RDSS Portal";
     workbook.created = new Date();
-    workbook.properties.title = "Bodeli RDSS Cumulative Summary — " + range.label;
-    workbook.subject = "TS Register and RDSS progress summary";
     const titleStyle = { font: { bold: true, color: { argb: "FFFFFFFF" } }, fill: { type: "pattern" as const, pattern: "solid" as const, fgColor: { argb: "FF15324B" } } };
     const prepare = (sheet: ExcelJS.Worksheet, headers: string[]) => {
       sheet.addRow(headers);
