@@ -229,7 +229,9 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    // The API sets a role- and SDN-specific Content-Disposition filename.
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const downloadName = /filename="([^"]+)"/i.exec(disposition)?.[1] || "Bodeli_RDSS_Report.xlsx";
+    link.download = downloadName;
     document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
 
