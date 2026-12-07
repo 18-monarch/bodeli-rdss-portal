@@ -11,3 +11,10 @@
 .credential-card p{font-size:11px;color:#627a7a;margin:5px 0 0}
 .credential-card code{display:block;overflow-wrap:anywhere;padding:11px;background:#fff;border:1px dashed #8cb8b1;border-radius:7px;font-size:13px;color:#1d3e3b}
 .credential-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+
+.total-row td {
+  font-weight: 700;
+  background: #f1f5f8;
+  border-top: 2px solid #c8d3dd;
+}
