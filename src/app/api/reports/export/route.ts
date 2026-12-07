@@ -72,20 +72,91 @@ export async function GET(request: Request) {
     for (const row of materialRows) materialSheet.addRow([row.sdn_name,row.category,row.unit,Number(row.quantity),row.ts_count]);
 
     const componentSheet = workbook.addWorksheet("Project Components");
-    prepare(componentSheet, ["Project","Component","SDN","TS Count","Work Line Count"]);
+    prepare(componentSheet, ["Project","Component","SDN","TS Count","Linked TS Amount (₹)","Work Line Count"]);
     const componentRows = await sql`
-      select p.name as project_name,c.name as component_name,s.name as sdn_name,
-        count(distinct t.id)::int as ts_count,count(distinct wl.id)::int as work_line_count
-      from projects p join project_components c on c.project_id=p.id and c.is_active
+      select p.id as project_id,p.name as project_name,
+        c.id as component_id,c.name as component_name,
+        s.name as sdn_name,
+        coalesce(component_totals.ts_count,0)::int as ts_count,
+        coalesce(component_totals.amount_rupees,'0') as amount_rupees,
+        coalesce(line_totals.work_line_count,0)::int as work_line_count
+      from projects p
+      join project_components c on c.project_id=p.id and c.is_active
       cross join sdns s
-      left join ts_component_links l on l.component_id=c.id
-      left join ts_records t on t.id=l.ts_id and t.sdn_id=s.id and t.status='CONFIRMED' and t.deleted_at is null ${dateFilter}
-      left join ts_work_lines wl on wl.ts_id=t.id
+      left join lateral (
+        select count(*)::int as ts_count,
+          coalesce(sum(component_ts.amount_rupees),0)::text as amount_rupees
+        from (
+          select distinct t.id,t.amount_rupees
+          from ts_component_links l
+          join ts_records t on t.id=l.ts_id
+          where l.component_id=c.id and t.sdn_id=s.id
+            and t.status='CONFIRMED' and t.deleted_at is null ${dateFilter}
+        ) component_ts
+      ) component_totals on true
+      left join lateral (
+        select count(wl.id)::int as work_line_count
+        from ts_work_lines wl
+        join ts_records t on t.id=wl.ts_id
+        where wl.type='WORK_LINE' and t.sdn_id=s.id
+          and t.status='CONFIRMED' and t.deleted_at is null
+          and exists (
+            select 1 from ts_component_links l
+            where l.ts_id=t.id and l.component_id=c.id
+          ) ${dateFilter}
+      ) line_totals on true
       where p.is_active and s.is_active
-      group by p.id,p.name,p.display_order,c.id,c.name,c.display_order,s.id,s.name,s.sort_order
       order by p.display_order,c.display_order,s.sort_order
     `;
-    for (const row of componentRows) componentSheet.addRow([row.project_name,row.component_name,row.sdn_name,row.ts_count,row.work_line_count]);
+
+    let activeComponentKey = "";
+    let activeProjectName = "";
+    let activeComponentName = "";
+    let divisionTsCount = 0;
+    let divisionAmount = 0;
+    let divisionWorkLineCount = 0;
+    const appendDivisionTotal = () => {
+      if (!activeComponentKey) return;
+      const totalRow = componentSheet.addRow([
+        activeProjectName,activeComponentName,"DIVISION TOTAL",
+        divisionTsCount,divisionAmount,divisionWorkLineCount,
+      ]);
+      totalRow.font = { bold: true };
+      totalRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEAF0F5" } };
+    };
+
+    for (const row of componentRows) {
+      const componentKey = String(row.project_id) + ":" + String(row.component_id);
+      if (componentKey !== activeComponentKey) {
+        appendDivisionTotal();
+        activeComponentKey = componentKey;
+        activeProjectName = row.project_name;
+        activeComponentName = row.component_name;
+        divisionTsCount = 0;
+        divisionAmount = 0;
+        divisionWorkLineCount = 0;
+      }
+      const amount = Number(row.amount_rupees || 0);
+      componentSheet.addRow([
+        row.project_name,row.component_name,row.sdn_name,
+        row.ts_count,amount,row.work_line_count,
+      ]);
+      divisionTsCount += Number(row.ts_count || 0);
+      divisionAmount += amount;
+      divisionWorkLineCount += Number(row.work_line_count || 0);
+    }
+    appendDivisionTotal();
+
+    componentSheet.addRow([]);
+    const attributionNote = componentSheet.addRow([
+      "REPORTING NOTE",
+      "Linked TS Amount shows the full TS amount against every component linked to that TS. The amount is not split or allocated between components, so do not add component linked amounts to calculate the unique division-wide TS amount.",
+    ]);
+    componentSheet.mergeCells(attributionNote.number, 2, attributionNote.number, 6);
+    attributionNote.font = { italic: true, color: { argb: "FF475569" } };
+    attributionNote.getCell(1).font = { bold: true, color: { argb: "FF15324B" } };
+    attributionNote.getCell(2).alignment = { vertical: "middle", wrapText: true };
+    attributionNote.height = 36;
 
     for (const sheet of workbook.worksheets) {
       sheet.columns.forEach((column) => { column.width = Math.min(48, Math.max(14, String(column.header || "").length + 4)); });
@@ -95,6 +166,7 @@ export async function GET(request: Request) {
     }
     tsSheet.getColumn(5).numFmt = '"₹"#,##0.00';
     amountSheet.getColumn(3).numFmt = '"₹"#,##0.00';
+    componentSheet.getColumn(5).numFmt = '"₹"#,##0.00';
 
     const buffer = await workbook.xlsx.writeBuffer();
     const bytes = Buffer.from(buffer);

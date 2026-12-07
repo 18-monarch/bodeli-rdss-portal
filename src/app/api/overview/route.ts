@@ -61,17 +61,35 @@ export async function GET(request: Request) {
         select p.id as project_id, p.name as project_name,
           c.id as component_id, c.name as component_name,
           s.id as sdn_id, s.name as sdn_name,
-          count(distinct t.id)::int as ts_count,
-          count(distinct wl.id)::int as work_line_count
+          coalesce(component_totals.ts_count, 0)::int as ts_count,
+          coalesce(component_totals.amount_rupees, '0') as amount_rupees,
+          coalesce(line_totals.work_line_count, 0)::int as work_line_count
         from projects p
         join project_components c on c.project_id=p.id and c.is_active
         cross join sdns s
-        left join ts_component_links l on l.component_id=c.id
-        left join ts_records t on t.id=l.ts_id and t.sdn_id=s.id
-          and t.status='CONFIRMED' and t.deleted_at is null ${whereDate}
-        left join ts_work_lines wl on wl.ts_id=t.id
+        left join lateral (
+          select count(*)::int as ts_count,
+            coalesce(sum(component_ts.amount_rupees), 0)::text as amount_rupees
+          from (
+            select distinct t.id, t.amount_rupees
+            from ts_component_links l
+            join ts_records t on t.id=l.ts_id
+            where l.component_id=c.id and t.sdn_id=s.id
+              and t.status='CONFIRMED' and t.deleted_at is null ${whereDate}
+          ) component_ts
+        ) component_totals on true
+        left join lateral (
+          select count(wl.id)::int as work_line_count
+          from ts_work_lines wl
+          join ts_records t on t.id=wl.ts_id
+          where wl.type='WORK_LINE' and t.sdn_id=s.id
+            and t.status='CONFIRMED' and t.deleted_at is null
+            and exists (
+              select 1 from ts_component_links l
+              where l.ts_id=t.id and l.component_id=c.id
+            ) ${whereDate}
+        ) line_totals on true
         where p.is_active and s.is_active
-        group by p.id,p.name,p.display_order,c.id,c.name,c.display_order,s.id,s.name,s.sort_order
         order by p.display_order,c.display_order,s.sort_order
       `,
     ]);
