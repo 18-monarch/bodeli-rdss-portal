@@ -44,7 +44,7 @@ export default function LoginPage() {
   }
 
   return localizeNode((
-    <main className="login-shell">
+    <main className="login-shell" lang={language}>
       <section className="login-panel">
         <div className="login-language"><LanguageSwitcher language={language} onChange={(next) => { setLanguage(next); setLanguageTouched(true); }} /></div>
         <div className="brand-mark">B</div>
