@@ -7,17 +7,27 @@ A responsive, role-restricted portal for the Bodeli Division TS Register, RDSS c
 - **Dashboard:** Day, Week, Month and All Time cumulative summaries, SDN-wise totals, material totals and project-component progress with SDN-wise TS counts, linked amounts, work-line counts and component Division Totals.
 - **New TS:** Review-first registration with multiple project components, feeders, work lines and material rows.
 - **TS Register:** Confirmed records filtered by server-enforced role and SDN access.
-- **Reports:** Excel workbook with TS Register, SDN TS Amount, SDN Material and Project Components worksheets.
+- **Reports:** One standardized English-language Excel workbook with TS Register, SDN TS Amount, SDN Material and Project Components worksheets. Division Admin receives the full division workbook; SDN Staff receive the same four-sheet structure restricted to their assigned SDN.
 - **Staff Access:** Division Admin can create staff accounts, issue/reset one-time passwords, reassign, re-enable and revoke access.
 - **Audit Log:** Recorded TS creation, Admin correction/soft deletion, attachments and access changes.
+- **Languages:** English (default), Hindi and Gujarati portal interface, with each user's preference saved to their own account.
 
 ## Roles and visibility
 
 - **Division Admin** can view division-wide details, manage SDN staff access, create TS for any SDN, correct confirmed records with a reason, and soft-delete with a reason.
 - **SDN Staff** can create TS for their assigned SDN and see detailed TS records for that SDN only. Other SDNs are visible only as cumulative aggregate figures.
 - SDN Staff cannot edit or delete a confirmed TS record.
+- SDN Staff Excel exports contain only their assigned SDN's TS Register, SDN TS Amount, SDN Material and Project Components rows. They never contain other SDNs' detail or division totals.
+- Division Admin Excel exports include every SDN and per-component Division Totals.
 
 All authorization is checked server-side against the active `user_access` record. Portal data APIs also remain unavailable until a staff member completes the forced first-login password change. The browser does not connect directly to the database.
+
+## Language and exports
+
+- The portal UI supports English, Hindi and Gujarati. English is the default for new accounts.
+- Each user's language preference is stored in `user_access.preferred_language` and applies across sign-in and portal sessions.
+- Excel sheet names, column headings, report notes and workbook formatting remain English for consistent office reporting; there are no translated duplicate workbook templates or dynamic translation-service dependencies.
+- Apply `db/migrations/20261207_add_preferred_language.sql` to each environment's database branch before deploying the code to that environment.
 
 ## Authentication
 

@@ -19,6 +19,7 @@ export async function GET() {
         sdnId: access.sdnId,
         sdnName: access.sdnName,
         mustChangePassword: access.mustChangePassword,
+        preferredLanguage: access.preferredLanguage,
       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {

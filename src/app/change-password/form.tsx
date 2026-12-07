@@ -2,19 +2,39 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import LanguageSwitcher from "@/components/language-switcher";
+import { localizeNode, type Language } from "@/lib/i18n";
 
 export default function ChangePasswordForm({
   displayName,
   email,
+  preferredLanguage,
 }: {
   displayName: string;
   email: string;
+  preferredLanguage: Language;
 }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [language, setLanguage] = useState<Language>(preferredLanguage || "en");
+
+  async function changeLanguage(nextLanguage: Language) {
+    if (nextLanguage === language) return;
+    try {
+      const response = await fetch("/api/account/language", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: nextLanguage }),
+      });
+      if (!response.ok) throw new Error("Language preference could not be saved.");
+      setLanguage(nextLanguage);
+    } catch {
+      setError("Language preference could not be saved.");
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -54,9 +74,10 @@ export default function ChangePasswordForm({
     }
   }
 
-  return (
-    <main className="login-shell">
+  return localizeNode((
+    <main className="login-shell" lang={language}>
       <section className="login-panel">
+        <div className="login-language"><LanguageSwitcher language={language} onChange={(next) => void changeLanguage(next)} /></div>
         <div className="brand-mark">B</div>
         <p className="eyebrow">ACCOUNT SECURITY</p>
         <h1>Set your<br /><span>new password.</span></h1>
@@ -94,5 +115,5 @@ export default function ChangePasswordForm({
         <div className="aside-bottom"><span>ACCOUNT SETUP</span><span>01 / 01</span></div>
       </aside>
     </main>
-  );
+  ), language);
 }

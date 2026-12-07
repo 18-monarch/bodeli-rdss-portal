@@ -32,7 +32,9 @@ This document records the workflow visible in the supplied client conversation s
 - Project Component Summary includes SDN-wise TS count, linked TS amount and work-line count, followed by a Division Total for each component. A TS attached to more than one component counts once under each selected component. Its full TS amount is shown under every linked component (it is not split or allocated), so component linked-amount totals are not additive as a unique division total. Use SDN TS Amount for the unique division-wide TS amount. Work-line count includes `WORK_LINE` entries only, not feeders.
 - The dashboard refreshes automatically.
 - Export workbook sheets: TS Register, SDN TS Amount, SDN Material and Project Components.
-- SDN Staff exports only their own detailed TS Register; division-wide sheets remain aggregate-only.
+- Division Admin exports all SDNs' TS Register, division-wide SDN TS Amount and SDN Material summaries, plus Project Components rows for every SDN and Division Totals.
+- SDN Staff exports the same four standard worksheets but every worksheet is restricted to their assigned SDN; no other SDN detail or Division Totals are included.
+- Portal interface languages: English (default), Hindi and Gujarati. Language preference is saved per account. Excel sheet names, headings and notes remain English.
 
 ## Attachments
 

@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import LanguageSwitcher from "@/components/language-switcher";
+import { localizeNode, type Language } from "@/lib/i18n";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [language, setLanguage] = useState<Language>("en");
+  const [languageTouched, setLanguageTouched] = useState(false);
 
   async function signIn(event: React.FormEvent) {
     event.preventDefault();
@@ -23,6 +27,14 @@ export default function LoginPage() {
         await authClient.signOut();
         throw new Error("This account has no active portal access. Contact the Division Admin.");
       }
+      if (languageTouched) {
+        const languageResponse = await fetch("/api/account/language", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language }),
+        });
+        if (!languageResponse.ok) throw new Error("Language preference could not be saved.");
+      }
       window.location.assign(session.user.mustChangePassword ? "/change-password" : "/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
@@ -31,9 +43,10 @@ export default function LoginPage() {
     }
   }
 
-  return (
-    <main className="login-shell">
+  return localizeNode((
+    <main className="login-shell" lang={language}>
       <section className="login-panel">
+        <div className="login-language"><LanguageSwitcher language={language} onChange={(next) => { setLanguage(next); setLanguageTouched(true); }} /></div>
         <div className="brand-mark">B</div>
         <p className="eyebrow">BODELI DIVISION · RDSS</p>
         <h1>Welcome to the<br /><span>RDSS Portal.</span></h1>
@@ -63,5 +76,5 @@ export default function LoginPage() {
         <div className="aside-bottom"><span>RDSS MANAGEMENT WORKSPACE</span><span>01 / 01</span></div>
       </aside>
     </main>
-  );
+  ), language);
 }

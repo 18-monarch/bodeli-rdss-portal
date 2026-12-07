@@ -169,8 +169,16 @@ export async function GET(request: Request) {
     attributionNote.getCell(2).alignment = { vertical: "middle", wrapText: true };
     attributionNote.height = 36;
 
+    const columnWidths: Record<string, number[]> = {
+      "TS Register": [14, 18, 14, 24, 18, 26, 34, 18, 34, 34, 48, 36],
+      "SDN TS Amount": [20, 14, 26],
+      "SDN Material": [20, 32, 12, 20, 14],
+      "Project Components": [26, 34, 20, 14, 26, 18],
+    };
     for (const sheet of workbook.worksheets) {
-      sheet.columns.forEach((column) => { column.width = Math.min(48, Math.max(14, String(column.header || "").length + 4)); });
+      (columnWidths[sheet.name] || []).forEach((width, index) => {
+        sheet.getColumn(index + 1).width = width;
+      });
       sheet.eachRow((row, rowNumber) => {
         if (rowNumber > 1) row.alignment = { vertical: "top", wrapText: true };
       });
