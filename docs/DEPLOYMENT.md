@@ -3,46 +3,59 @@
 ## Environments
 
 - Vercel project: `bodeli-rdss-portal`
-- Preview builds come from branch `main`.
-- Neon staging branch and database are separate from production.
-- Production must not be enabled until login, role boundaries, exports and live data have been acceptance-tested.
+- GitHub repository: `18-monarch/bodeli-rdss-portal`
+- Production branch: `main`
+- Preview branches use the separate Neon staging branch.
+- Production uses the separate Neon `production` branch.
+- The Vercel project keeps SSO protection on Preview deployments; Production is intended to be reachable by approved portal users after release.
 
 ## Required application variables
 
-Configure these in Vercel Project Settings → Environment Variables. Do not commit values to this repository.
+Configure values in Vercel Project Settings → Environment Variables. Never commit credential values to GitHub.
 
-| Name | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Neon staging connection using the restricted `bodeli_rdss_app` role |
-| `BETTER_AUTH_SECRET` | Random Better Auth session/signing secret |
-| `BETTER_AUTH_URL` | Canonical application origin |
-| `NEXT_PUBLIC_APP_URL` | Canonical browser auth origin |
-| `ALLOWED_EMAIL_DOMAINS` | Approved office email domain allowlist |
+| Name | Preview / Development | Production |
+| --- | --- | --- |
+| `DATABASE_URL` | Staging Neon connection using `bodeli_rdss_app` | Production Neon connection using `bodeli_rdss_app` |
+| `BETTER_AUTH_SECRET` | Staging-only random secret | Separate Production-only random secret |
+| `BETTER_AUTH_URL` | Canonical portal origin | `https://bodeli-rdss-portal.vercel.app` |
+| `NEXT_PUBLIC_APP_URL` | Canonical portal origin | `https://bodeli-rdss-portal.vercel.app` |
+| `ALLOWED_EMAIL_DOMAINS` | `gebmail.com` | `gebmail.com` |
+| `BOOTSTRAP_ADMIN_EMAIL` | Division Admin office email | Division Admin office email |
+| `BOOTSTRAP_ADMIN_NAME` | `Division Admin` | `Division Admin` |
+| `BOOTSTRAP_ADMIN_TOKEN` | One-time initial setup token | Separate one-time initial setup token |
 
-## Approved office email OTP
+The `BOOTSTRAP_ADMIN_TOKEN` must be stored as a sensitive Vercel environment variable. It is used only when the Division Admin credential account does not yet exist.
 
-The application uses Better Auth email OTP. Sign-up is disabled and OTP requests are accepted only for an active `user_access` entry. A recipient-based rate limit is recorded in `otp_send_events`.
+## Initial administrator setup
 
-The MGVCL-approved mail relay must be supplied by MGVCL IT before staff sign-in can work. Configure these Vercel variables only after the relay has been approved:
+1. Deploy the application to the target environment.
+2. Open `/setup-admin` on that environment.
+3. Enter the configured Division Admin email and the matching environment's one-time setup token.
+4. The Division Admin chooses a password of at least 14 characters.
+5. Sign in at `/login`.
+6. Remove that environment's `BOOTSTRAP_ADMIN_TOKEN` from Vercel after setup.
 
-- `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_SECURE`
-- `SMTP_USER`
-- `SMTP_PASSWORD`
-- `SMTP_FROM`
+The endpoint is one-time: once the credential account exists, it returns a conflict and will not reset or replace the password.
 
-Until all required SMTP values are present, OTP delivery fails closed with a clear configuration message. Do not place relay credentials in GitHub, screenshots or chat.
+## Staff provisioning
+
+1. Division Admin opens **Staff Access**.
+2. Create or reset the staff member using the pre-approved email, name and SDN.
+3. Copy the randomly generated temporary password from the one-time display.
+4. Share it with that staff member through a separate secure channel.
+5. The staff member signs in and must set a new password before any portal data API is available.
+
+Revoking a staff account or changing its SDN assignment invalidates existing sessions. Public self-registration is disabled.
 
 ## Release checklist
 
-1. Confirm the GitHub repository default branch is `main`.
-2. Connect the existing Vercel project to `18-monarch/bodeli-rdss-portal` under Project Settings → Git if automatic push deployments are required.
-3. Add approved SMTP variables to Preview and verify OTP send, verify, session persistence and sign-out.
-4. Test SDN Staff cross-SDN detail denial, Admin access, duplicate TS rejection, correction reason, soft deletion and audit trail.
-5. Verify 2-second refresh and all four Excel sheets with test-only data.
-6. Only then plan the production database branch, production secrets and production deployment.
+1. Confirm the GitHub default branch is `main` and CI passes.
+2. Confirm Preview uses the staging connection and Production uses the separate Production connection.
+3. Complete the initial Division Admin setup in the target environment.
+4. Test SDN Staff cross-SDN detail denial, Division Admin access, staff provisioning/reset, session revocation, duplicate TS rejection, correction reason, soft deletion and audit trail.
+5. Verify 2-second refresh and all four Excel sheets using test-only data.
+6. Confirm the historical workbook with the client before importing old TS data. The supplied KP.zip contained conversation screenshots, not the original workbook.
 
 ## Attachments
 
-Staging uses the `ts_attachments` table for private 4 MB PDF/JPG/PNG copies. The empty `bodeli-ts-copies` object-storage bucket is not part of the application upload path yet.
+The application upload path stores private 4 MB PDF/JPG/PNG TS copies in the `ts_attachments` table. The empty `bodeli-ts-copies` object-storage bucket is not used by the application upload route.
