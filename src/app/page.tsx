@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const access = await getAppAccess().catch(() => null);
   if (!access) redirect("/login");
+  if (access.mustChangePassword) redirect("/change-password");
   return <PortalClient initialUser={{
     email: access.email,
     displayName: access.displayName,

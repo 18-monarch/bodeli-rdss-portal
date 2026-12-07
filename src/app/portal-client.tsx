@@ -25,7 +25,7 @@ type RecordItem = {
   materials: { id: string; category: string; specification: string; quantity: string; unit: string; input_quantity: string | null; input_unit: string | null }[];
   components: { id: string; name: string; project_id: string }[];
 };
-type Staff = { id: string; official_email: string; display_name: string; role: string; sdn_id: string | null; sdn_name: string | null; is_active: boolean };
+type Staff = { id: string; official_email: string; display_name: string; role: string; sdn_id: string | null; sdn_name: string | null; is_active: boolean; must_change_password: boolean };
 type Audit = { id: string; action: string; entity_type: string; entity_id: string; reason: string | null; created_at: string; actor_name: string; actor_email: string };
 type WorkInput = { type: "FEEDER" | "WORK_LINE"; name: string; remarks: string };
 type FormState = {
@@ -42,6 +42,15 @@ const categories: { value: MaterialCategory; label: string }[] = [
   { value: "LT_LINE_NEW_AUG", label: "LT Line New / Augmentation" },
 ];
 const todayIST = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+const currentISOWeek = (dateText: string) => {
+  const date = new Date(dateText + "T00:00:00Z");
+  const day = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const firstDay = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
+  return 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 86400000));
+};
 const money = (value: string | number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value || 0));
 const number = (value: string | number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(Number(value || 0));
 const humanDate = (value: string) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
@@ -54,7 +63,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
   const [period, setPeriod] = useState<Period>("all");
   const [date, setDate] = useState(todayIST());
   const [year, setYear] = useState(Number(todayIST().slice(0, 4)));
-  const [week, setWeek] = useState(1);
+  const [week, setWeek] = useState(currentISOWeek(todayIST()));
   const [month, setMonth] = useState(Number(todayIST().slice(5, 7)));
   const [overview, setOverview] = useState<Overview | null>(null);
   const [records, setRecords] = useState<RecordItem[]>([]);
@@ -75,6 +84,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
   const [adminReason, setAdminReason] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [newStaff, setNewStaff] = useState({ email: "", displayName: "", sdnId: "" });
+  const [issuedCredential, setIssuedCredential] = useState<{ email: string; password: string } | null>(null);
   const [form, setForm] = useState<FormState>({
     sdnId: initialUser.sdnId || "", tsNumber: "", tsDate: todayIST(), amountRupees: "",
     projectId: "", tcCapacityText: "", notes: "",
@@ -279,9 +289,42 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || "Access could not be granted.");
       setNewStaff({ email: "", displayName: "", sdnId: "" });
-      notify("SDN staff access granted."); await refresh();
+      setIssuedCredential({ email: json.user.official_email, password: json.temporaryPassword });
+      notify("Access updated. Copy the temporary password and share it securely.");
+      await refresh();
     } catch (err) { notify(err instanceof Error ? err.message : "Access could not be granted."); }
     finally { setBusy(false); }
+  }
+
+  async function resetStaffPassword(item: Staff) {
+    if (!item.sdn_id) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/admin/access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: item.official_email, displayName: item.display_name, sdnId: item.sdn_id }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "Credential reset failed.");
+      setIssuedCredential({ email: json.user.official_email, password: json.temporaryPassword });
+      notify("A new temporary password was issued. Share it securely.");
+      await refresh();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Credential reset failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyTemporaryPassword() {
+    if (!issuedCredential) return;
+    try {
+      await navigator.clipboard.writeText(issuedCredential.password);
+      notify("Temporary password copied.");
+    } catch {
+      notify("Clipboard access was blocked. Select and copy the password manually.");
+    }
   }
 
   async function toggleStaff(item: Staff) {
@@ -498,13 +541,24 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                   <div className="field"><label>Official email</label><input type="email" value={newStaff.email} onChange={(e) => setNewStaff((old) => ({ ...old, email: e.target.value }))} placeholder="staff@gebmail.com" required /></div>
                   <div className="field"><label>Staff name</label><input value={newStaff.displayName} onChange={(e) => setNewStaff((old) => ({ ...old, displayName: e.target.value }))} placeholder="Full name" required /></div>
                   <div className="field"><label>Assigned SDN</label><select value={newStaff.sdnId} onChange={(e) => setNewStaff((old) => ({ ...old, sdnId: e.target.value }))} required><option value="">Select SDN</option>{catalog.sdns.map((sdn) => <option key={sdn.id} value={sdn.id}>{sdn.name}</option>)}</select></div>
-                  <button className="primary-small" disabled={busy}>Grant Access</button>
+                  <button className="primary-small" disabled={busy}>Create / Reset Access</button>
                 </form>
+                {issuedCredential && (
+                  <div className="credential-card">
+                    <div><strong>Temporary password issued</strong><p>{issuedCredential.email} must replace it after the first sign-in.</p></div>
+                    <code>{issuedCredential.password}</code>
+                    <div className="credential-actions">
+                      <button className="primary-small" onClick={() => void copyTemporaryPassword()}>Copy password</button>
+                      <button className="outline-btn" onClick={() => setIssuedCredential(null)}>Dismiss</button>
+                    </div>
+                  </div>
+                )}
+                <p className="inline-note">The temporary password is shown only once. Share it with the staff member through a separate secure channel.</p>
               </div>
               <div className="panel">
                 <div className="panel-head"><div><h2>Staff Directory</h2><p>Revoke access without deleting the identity or its historical audit trail.</p></div></div>
-                <div className="table-wrap"><table><thead><tr><th>Name</th><th>Official Email</th><th>SDN</th><th>Access</th><th>Action</th></tr></thead><tbody>
-                  {staff.map((item) => <tr key={item.id}><td className="table-primary">{item.display_name}</td><td>{item.official_email}</td><td>{item.sdn_name || "Division"}</td><td><span className={item.is_active ? "status-chip" : "badge-off"}>{item.is_active ? "ACTIVE" : "REVOKED"}</span></td><td>{item.role === "SDN_STAFF" && <button className="row-link" onClick={() => void toggleStaff(item)}>{item.is_active ? "Revoke" : "Re-enable"}</button>}</td></tr>)}
+                <div className="table-wrap"><table><thead><tr><th>Name</th><th>Official Email</th><th>SDN</th><th>Access</th><th>Password Setup</th><th>Action</th></tr></thead><tbody>
+                  {staff.map((item) => <tr key={item.id}><td className="table-primary">{item.display_name}</td><td>{item.official_email}</td><td>{item.sdn_name || "Division"}</td><td><span className={item.is_active ? "status-chip" : "badge-off"}>{item.is_active ? "ACTIVE" : "REVOKED"}</span></td><td>{item.must_change_password ? <span className="badge-muted">FIRST SIGN-IN PENDING</span> : <span className="status-chip">SET</span>}</td><td>{item.role === "SDN_STAFF" && <><button className="row-link" onClick={() => void resetStaffPassword(item)}>Reset password</button><button className="row-link" onClick={() => void toggleStaff(item)}>{item.is_active ? "Revoke" : "Re-enable"}</button></>}</td></tr>)}
                 </tbody></table></div>
               </div>
             </>
@@ -519,7 +573,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               {!audit.length && <div className="empty-state">No audit actions have been recorded yet.</div>}
             </div>
           )}
-          <div className="footer-note">BODELI RDSS PORTAL · STAGING WORKSPACE · AUTO REFRESH 2 SEC</div>
+          <div className="footer-note">BODELI RDSS PORTAL · AUTO REFRESH EVERY 2 SEC</div>
         </section>
       </div>
 

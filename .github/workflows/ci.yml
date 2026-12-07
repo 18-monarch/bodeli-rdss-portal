@@ -2,7 +2,7 @@ name: Portal CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/password-auth-hardening]
   pull_request:
     branches: [main]
 
@@ -19,6 +19,8 @@ jobs:
           node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Security audit
+        run: npm audit --audit-level=high
       - name: Type check
         env:
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci

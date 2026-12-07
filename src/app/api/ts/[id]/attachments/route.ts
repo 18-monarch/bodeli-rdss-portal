@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
-import { getAppAccess, isDivisionAdmin } from "@/lib/access";
+import { getPortalAccess, isDivisionAdmin } from "@/lib/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 const ALLOWED = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const MAX_BYTES = 4_000_000;
 
-async function canAccessTs(tsId: string, access: Awaited<ReturnType<typeof getAppAccess>>) {
+async function canAccessTs(tsId: string, access: Awaited<ReturnType<typeof getPortalAccess>>) {
   if (!access) return false;
   const rows = await db()`select sdn_id from ts_records where id=${tsId} and deleted_at is null and status='CONFIRMED' limit 1`;
   if (!rows.length) return false;
@@ -18,7 +18,7 @@ async function canAccessTs(tsId: string, access: Awaited<ReturnType<typeof getAp
 
 export async function GET(_request: Request, context: Ctx) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     const { id } = await context.params;
     if (!(await canAccessTs(id, access))) return NextResponse.json({ error: "Record not found." }, { status: 404 });
@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: Ctx) {
 
 export async function POST(request: Request, context: Ctx) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     const { id } = await context.params;
     if (!(await canAccessTs(id, access))) return NextResponse.json({ error: "Record not found." }, { status: 404 });

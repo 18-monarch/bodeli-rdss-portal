@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAppAccess, isDivisionAdmin } from "@/lib/access";
+import { getPortalAccess, isDivisionAdmin } from "@/lib/access";
 import { getDateRange } from "@/lib/date-range";
 import { MATERIAL_CATEGORIES, normalizeMaterial, upperCapacity, type MaterialInput } from "@/lib/materials";
 
@@ -27,7 +27,7 @@ function bad(message: string, status = 400) {
 
 export async function GET(request: Request) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return bad("Unauthenticated", 401);
     const url = new URL(request.url);
     const range = getDateRange(url);
@@ -71,7 +71,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return bad("Unauthenticated", 401);
     const body = await request.json() as Body;
     const sdnId = isDivisionAdmin(access) ? body.sdnId : access.sdnId;

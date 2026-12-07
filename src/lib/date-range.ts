@@ -11,6 +11,15 @@ function addDays(date: string, days: number) {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+function isoWeekNumber(dateText: string) {
+  const date = new Date(dateText + "T00:00:00Z");
+  const day = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const firstDay = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
+  return 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 86400000));
+}
 function isoWeekMonday(year: number, week: number) {
   const fourth = new Date(Date.UTC(year, 0, 4));
   const day = fourth.getUTCDay() || 7;
@@ -25,7 +34,8 @@ export function getDateRange(url: URL): DateRange {
   }
   if (period === "week") {
     const year = Number(url.searchParams.get("year")) || Number(today.slice(0, 4));
-    const week = Math.max(1, Math.min(53, Number(url.searchParams.get("week")) || 1));
+    const weekParam = url.searchParams.get("week");
+    const week = Math.max(1, Math.min(53, weekParam ? Number(weekParam) || isoWeekNumber(today) : isoWeekNumber(today)));
     const d = isoWeekMonday(year, week);
     return { period, start: istStart(d), end: istStart(addDays(d, 7)), label: "Week " + week + ", " + year };
   }
