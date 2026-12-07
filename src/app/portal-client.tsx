@@ -405,7 +405,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
   }, [overview?.components]);
 
   return localizeNode((
-    <main className="app-shell">
+    <main className="app-shell" lang={language}>
       <header className="topbar">
         <div className="top-brand">
           <div className="brand-mark">B</div>
