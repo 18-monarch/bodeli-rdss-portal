@@ -15,7 +15,7 @@ type Overview = {
   totals: { ts_count: number; amount_rupees: string };
   sdns: { id: string; name: string; ts_count: number; amount_rupees: string; work_line_count: number; feeder_count: number }[];
   materials: { sdn_id: string; sdn_name: string; category: string; unit: string; quantity: string; ts_count: number }[];
-  components: { project_id: string; project_name: string; component_id: string; component_name: string; sdn_id: string; sdn_name: string; ts_count: number; work_line_count: number }[];
+  components: { project_id: string; project_name: string; component_id: string; component_name: string; sdn_id: string; sdn_name: string; ts_count: number; amount_rupees: string; work_line_count: number }[];
 };
 type RecordItem = {
   id: string; sdn_id: string; sdn_name: string; ts_number: string; ts_date: string;
@@ -346,6 +346,40 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
   const totalAmount = overview?.totals.amount_rupees || "0";
   const maxCount = Math.max(1, ...(overview?.sdns.map((item) => Number(item.ts_count)) || [1]));
   const sdnSummary = overview?.sdns || [];
+  const componentSummaries = useMemo(() => {
+    const groups = new Map<string, {
+      project_id: string;
+      project_name: string;
+      component_id: string;
+      component_name: string;
+      rows: Overview["components"];
+      ts_count: number;
+      amount_rupees: number;
+      work_line_count: number;
+    }>();
+    for (const item of overview?.components || []) {
+      const key = item.project_id + ":" + item.component_id;
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          project_id: item.project_id,
+          project_name: item.project_name,
+          component_id: item.component_id,
+          component_name: item.component_name,
+          rows: [],
+          ts_count: 0,
+          amount_rupees: 0,
+          work_line_count: 0,
+        };
+        groups.set(key, group);
+      }
+      group.rows.push(item);
+      group.ts_count += Number(item.ts_count || 0);
+      group.amount_rupees += Number(item.amount_rupees || 0);
+      group.work_line_count += Number(item.work_line_count || 0);
+    }
+    return Array.from(groups.values());
+  }, [overview?.components]);
 
   return (
     <main className="app-shell">
@@ -444,9 +478,19 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
               </div>
 
               <div className="panel">
-                <div className="panel-head"><div><h2>RDSS Project Component Summary</h2><p>A TS linked to multiple components is counted once under each selected component.</p></div></div>
-                <div className="table-wrap"><table><thead><tr><th>Project</th><th>Component</th><th>SDN</th><th>TS Count</th><th>Work Line Count</th></tr></thead>
-                  <tbody>{(overview?.components || []).map((item, i) => <tr key={item.component_id + item.sdn_id + i}><td>{item.project_name}</td><td className="table-primary">{item.component_name}</td><td>{item.sdn_name}</td><td>{item.ts_count}</td><td>{item.work_line_count}</td></tr>)}</tbody></table></div>
+                <div className="panel-head"><div><h2>RDSS Project Component Summary</h2><p>Each linked TS is counted under its selected component. The full amount is shown as a linked amount, not split between components.</p></div></div>
+                <div className="table-wrap"><table><thead><tr><th>Project</th><th>Component</th><th>SDN</th><th>TS Count</th><th>Linked TS Amount</th><th>Work Line Count</th></tr></thead>
+                  <tbody>{componentSummaries.flatMap((group) => [
+                    ...group.rows.map((item) => <tr key={group.component_id + "-" + item.sdn_id}>
+                      <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td>{item.sdn_name}</td>
+                      <td>{number(item.ts_count)}</td><td className="amount">{money(item.amount_rupees)}</td><td>{number(item.work_line_count)}</td>
+                    </tr>),
+                    <tr className="total-row" key={group.component_id + "-division-total"}>
+                      <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td className="table-primary">Division Total</td>
+                      <td>{number(group.ts_count)}</td><td className="amount">{money(group.amount_rupees)}</td><td>{number(group.work_line_count)}</td>
+                    </tr>,
+                  ])}</tbody></table></div>
+                <p className="inline-note">A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique division-wide TS amount.</p>
               </div>
             </>
           )}
@@ -526,7 +570,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                   <div className="detail-item"><span>Sheet 01</span><strong>TS Register</strong><p>TS number, date, amount, feeders, work lines, components and materials.</p></div>
                   <div className="detail-item"><span>Sheet 02</span><strong>SDN TS Amount</strong><p>SDN-wise TS count and total TS amount.</p></div>
                   <div className="detail-item"><span>Sheet 03</span><strong>SDN Material</strong><p>SDN-wise material category totals with units.</p></div>
-                  <div className="detail-item"><span>Sheet 04</span><strong>Project Components</strong><p>Component-wise TS count and work-line count for each SDN.</p></div>
+                  <div className="detail-item"><span>Sheet 04</span><strong>Project Components</strong><p>SDN-wise TS count, linked TS amount and work-line count, plus a Division Total for each component.</p></div>
                 </div>
                 <p className="inline-note">{isAdmin ? "Division Admin exports all SDN TS details." : "Your TS Register export is limited to your assigned SDN. Division-wide sheets contain aggregate figures only."}</p>
               </div>
