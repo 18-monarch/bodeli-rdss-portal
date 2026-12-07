@@ -12,5 +12,6 @@ export default async function HomePage() {
     role: access.role,
     sdnId: access.sdnId,
     sdnName: access.sdnName,
+    preferredLanguage: access.preferredLanguage,
   }} />;
 }
