@@ -147,6 +147,17 @@ export async function GET(request: Request) {
     }
     appendDivisionTotal();
 
+    componentSheet.addRow([]);
+    const attributionNote = componentSheet.addRow([
+      "REPORTING NOTE",
+      "Linked TS Amount shows the full TS amount against every component linked to that TS. The amount is not split or allocated between components, so do not add component linked amounts to calculate the unique division-wide TS amount.",
+    ]);
+    componentSheet.mergeCells(attributionNote.number, 2, attributionNote.number, 6);
+    attributionNote.font = { italic: true, color: { argb: "FF475569" } };
+    attributionNote.getCell(1).font = { bold: true, color: { argb: "FF15324B" } };
+    attributionNote.getCell(2).alignment = { vertical: "middle", wrapText: true };
+    attributionNote.height = 36;
+
     for (const sheet of workbook.worksheets) {
       sheet.columns.forEach((column) => { column.width = Math.min(48, Math.max(14, String(column.header || "").length + 4)); });
       sheet.eachRow((row, rowNumber) => {
