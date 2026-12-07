@@ -97,7 +97,7 @@ export async function POST(request: Request) {
         body: { email, password: temporaryPassword, name, role: "user" },
         headers: request.headers,
       });
-      authUserId = created.id;
+      authUserId = created.user.id;
     }
 
     const userAccess = await sql.begin(async (tx) => {
