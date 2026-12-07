@@ -4,41 +4,31 @@ import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"email" | "otp">("email");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function sendOtp(event: React.FormEvent) {
+  async function signIn(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true); setError(""); setMessage("");
-    const normalized = email.trim().toLowerCase();
-    if (!normalized.endsWith("@gebmail.com")) {
-      setError("Use your approved MGVCL office email address ending in @gebmail.com.");
-      setBusy(false); return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await authClient.signIn.email({
+        email: email.trim().toLowerCase(), password, rememberMe: true,
+      });
+      if (result.error) throw new Error(result.error.message || "Email or password is incorrect.");
+      const response = await fetch("/api/session", { cache: "no-store" });
+      const session = await response.json();
+      if (!response.ok || !session.authenticated) {
+        await authClient.signOut();
+        throw new Error("This account has no active portal access. Contact the Division Admin.");
+      }
+      window.location.assign(session.user.mustChangePassword ? "/change-password" : "/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    try {
-      const result = await authClient.emailOtp.sendVerificationOtp({ email: normalized, type: "sign-in" });
-      if (result.error) throw new Error(result.error.message || "OTP could not be sent.");
-      setEmail(normalized);
-      setStep("otp");
-      setMessage("A one-time code has been sent to your office email.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "OTP delivery is not available.");
-    } finally { setBusy(false); }
-  }
-
-  async function verifyOtp(event: React.FormEvent) {
-    event.preventDefault();
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const result = await authClient.signIn.emailOtp({ email: email.trim().toLowerCase(), otp: otp.trim() });
-      if (result.error) throw new Error(result.error.message || "The code could not be verified.");
-      window.location.assign("/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "The verification code is invalid or expired.");
-    } finally { setBusy(false); }
   }
 
   return (
@@ -48,25 +38,19 @@ export default function LoginPage() {
         <p className="eyebrow">BODELI DIVISION · RDSS</p>
         <h1>Welcome to the<br /><span>RDSS Portal.</span></h1>
         <p className="login-copy">One secure workspace for TS registration, division progress and cumulative reports.</p>
-        {step === "email" ? (
-          <form className="stack-form" onSubmit={sendOtp}>
-            <label>Official MGVCL email</label>
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gebmail.com" required />
-            <button className="primary-btn" disabled={busy}>{busy ? "Sending code…" : "Continue with office email"}</button>
-          </form>
-        ) : (
-          <form className="stack-form" onSubmit={verifyOtp}>
-            <label>Verification code</label>
-            <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))} placeholder="6-digit code" required />
-            <button className="primary-btn" disabled={busy || otp.length < 6}>{busy ? "Verifying…" : "Verify and sign in"}</button>
-            <button type="button" className="text-btn" onClick={() => { setStep("email"); setOtp(""); setMessage(""); setError(""); }}>Use a different email</button>
-          </form>
-        )}
-        {message && <p className="notice success-notice">{message}</p>}
-        {error && <p className="notice error-notice">{error}</p>}
+        <form className="stack-form" onSubmit={signIn}>
+          <label htmlFor="email">Registered email address</label>
+          <input id="email" type="email" autoComplete="username" value={email}
+            onChange={(event) => setEmail(event.target.value)} placeholder="name@gebmail.com" required />
+          <label htmlFor="password">Password</label>
+          <input id="password" type="password" autoComplete="current-password" value={password}
+            onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required />
+          <button className="primary-btn" disabled={busy}>{busy ? "Signing in…" : "Sign in securely"}</button>
+        </form>
+        {error && <p className="notice error-notice" role="alert">{error}</p>}
         <div className="login-foot">
-          <span>Access is limited to pre-approved MGVCL office email accounts.</span>
-          <span>Need access? Contact your Division Admin.</span>
+          <span>Only accounts approved by the Division Admin can sign in.</span>
+          <span>Forgot your password? Contact the Division Admin for a reset.</span>
         </div>
       </section>
       <aside className="login-aside">
@@ -75,7 +59,7 @@ export default function LoginPage() {
           <p>Clear records.<br />Reliable progress.<br /><strong>One division view.</strong></p>
           <span>RDSS project monitoring and TS register</span>
         </div>
-        <div className="aside-bottom"><span>MGVCL · INTERNAL WORKSPACE</span><span>01 / 01</span></div>
+        <div className="aside-bottom"><span>RDSS MANAGEMENT WORKSPACE</span><span>01 / 01</span></div>
       </aside>
     </main>
   );
