@@ -11,13 +11,21 @@ export async function GET(request: Request) {
   try {
     const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+
+    const isAdmin = isDivisionAdmin(access);
+    if (!isAdmin && !access.sdnId) {
+      return NextResponse.json({ error: "Your account is not assigned to an SDN." }, { status: 403 });
+    }
+
     const url = new URL(request.url);
     const range = getDateRange(url);
     const sql = db();
     const dateFilter = range.start && range.end
       ? sql`and t.confirmed_at >= ${range.start} and t.confirmed_at < ${range.end}`
       : sql``;
-    const detailSdnFilter = isDivisionAdmin(access) ? sql`` : sql`and t.sdn_id=${access.sdnId}`;
+    const detailSdnFilter = isAdmin ? sql`` : sql`and t.sdn_id=${access.sdnId}`;
+    // Scope every SDN-level worksheet in SQL. Never rely on client-side hiding.
+    const summarySdnFilter = isAdmin ? sql`` : sql`and s.id=${access.sdnId}`;
 
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Bodeli RDSS Portal";
@@ -55,7 +63,7 @@ export async function GET(request: Request) {
     const amountRows = await sql`
       select s.name,count(t.id)::int as ts_count,coalesce(sum(t.amount_rupees),0)::text as amount_rupees
       from sdns s left join ts_records t on t.sdn_id=s.id and t.status='CONFIRMED' and t.deleted_at is null ${dateFilter}
-      where s.is_active group by s.id,s.name,s.sort_order order by s.sort_order
+      where s.is_active ${summarySdnFilter} group by s.id,s.name,s.sort_order order by s.sort_order
     `;
     for (const row of amountRows) amountSheet.addRow([row.name,row.ts_count,Number(row.amount_rupees)]);
 
@@ -66,7 +74,7 @@ export async function GET(request: Request) {
         sum(m.quantity)::text as quantity,count(distinct t.id)::int as ts_count
       from sdns s join ts_records t on t.sdn_id=s.id
       join ts_material_entries m on m.ts_id=t.id
-      where s.is_active and t.status='CONFIRMED' and t.deleted_at is null ${dateFilter}
+      where s.is_active and t.status='CONFIRMED' and t.deleted_at is null ${dateFilter} ${summarySdnFilter}
       group by s.id,s.name,s.sort_order,m.category,m.unit order by s.sort_order,m.category
     `;
     for (const row of materialRows) materialSheet.addRow([row.sdn_name,row.category,row.unit,Number(row.quantity),row.ts_count]);
@@ -105,7 +113,7 @@ export async function GET(request: Request) {
             where l.ts_id=t.id and l.component_id=c.id
           ) ${dateFilter}
       ) line_totals on true
-      where p.is_active and s.is_active
+      where p.is_active and s.is_active ${summarySdnFilter}
       order by p.display_order,c.display_order,s.sort_order
     `;
 
@@ -116,7 +124,8 @@ export async function GET(request: Request) {
     let divisionAmount = 0;
     let divisionWorkLineCount = 0;
     const appendDivisionTotal = () => {
-      if (!activeComponentKey) return;
+      // SDN Staff must not receive division-wide totals in their workbook.
+      if (!isAdmin || !activeComponentKey) return;
       const totalRow = componentSheet.addRow([
         activeProjectName,activeComponentName,"DIVISION TOTAL",
         divisionTsCount,divisionAmount,divisionWorkLineCount,
@@ -150,7 +159,9 @@ export async function GET(request: Request) {
     componentSheet.addRow([]);
     const attributionNote = componentSheet.addRow([
       "REPORTING NOTE",
-      "Linked TS Amount shows the full TS amount against every component linked to that TS. The amount is not split or allocated between components, so do not add component linked amounts to calculate the unique division-wide TS amount.",
+      isAdmin
+        ? "Linked TS Amount shows the full TS amount against every component linked to that TS. The amount is not split or allocated between components, so do not add component linked amounts to calculate the unique division-wide TS amount."
+        : "Linked TS Amount shows the full TS amount against every component linked to that TS. The amount is not split or allocated between components, so do not add component linked amounts to calculate the unique SDN TS amount shown on the SDN TS Amount worksheet.",
     ]);
     componentSheet.mergeCells(attributionNote.number, 2, attributionNote.number, 6);
     attributionNote.font = { italic: true, color: { argb: "FF475569" } };
@@ -170,7 +181,10 @@ export async function GET(request: Request) {
 
     const buffer = await workbook.xlsx.writeBuffer();
     const bytes = Buffer.from(buffer);
-    const fileName = "Bodeli_RDSS_" + range.period.toUpperCase() + "_Summary.xlsx";
+    const scopeName = isAdmin
+      ? "Division"
+      : ((access.sdnName || "My_SDN").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "My_SDN");
+    const fileName = "Bodeli_RDSS_" + scopeName + "_" + range.period.toUpperCase() + "_Summary.xlsx";
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
