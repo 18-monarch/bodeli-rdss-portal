@@ -229,7 +229,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Bodeli_RDSS_" + period.toUpperCase() + "_Summary.xlsx";
+    // The API sets a role- and SDN-specific Content-Disposition filename.
     document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
 
@@ -423,7 +423,7 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
             </div>
             <div className="heading-actions">
               {tab !== "New TS" && <button className="ghost-btn" onClick={() => void refresh()}>↻ Refresh</button>}
-              {(tab === "Dashboard" || tab === "Reports") && <button className="primary-small" onClick={() => void exportExcel()}>↓ Excel Export</button>}
+              {(tab === "Dashboard" || tab === "Reports") && <button className="primary-small" onClick={() => void exportExcel()}>↓ {isAdmin ? "Download Division Excel" : "Download My SDN Excel"}</button>}
             </div>
           </div>
 
@@ -565,14 +565,14 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                 <div className="metric-card"><div className="metric-label">Material Types</div><div className="metric-value">{new Set((overview?.materials || []).map((m) => m.category)).size}</div><div className="metric-sub">With recorded quantity</div></div>
               </div>
               <div className="panel">
-                <div className="panel-head"><div><h2>Download cumulative workbook</h2><p>Four worksheets, filtered by the selected Day / Week / Month / All Time period.</p></div><button className="primary-small" onClick={() => void exportExcel()}>↓ Download .xlsx</button></div>
+                <div className="panel-head"><div><h2>{isAdmin ? "Download Division Excel" : "Download My SDN Excel"}</h2><p>{isAdmin ? "Complete four-sheet division workbook for the selected Day / Week / Month / All Time period." : "Four-sheet workbook restricted to " + (user.sdnName || "your assigned SDN") + " for the selected period. No other SDN data or division totals are included."}</p></div><button className="primary-small" onClick={() => void exportExcel()}>↓ Download {isAdmin ? "Division" : "My SDN"} Excel</button></div>
                 <div className="detail-grid">
                   <div className="detail-item"><span>Sheet 01</span><strong>TS Register</strong><p>TS number, date, amount, feeders, work lines, components and materials.</p></div>
-                  <div className="detail-item"><span>Sheet 02</span><strong>SDN TS Amount</strong><p>SDN-wise TS count and total TS amount.</p></div>
-                  <div className="detail-item"><span>Sheet 03</span><strong>SDN Material</strong><p>SDN-wise material category totals with units.</p></div>
-                  <div className="detail-item"><span>Sheet 04</span><strong>Project Components</strong><p>SDN-wise TS count, linked TS amount and work-line count, plus a Division Total for each component.</p></div>
+                  <div className="detail-item"><span>Sheet 02</span><strong>SDN TS Amount</strong><p>{isAdmin ? "All SDNs' TS counts and total TS amounts." : "Your SDN's TS count and total TS amount only."}</p></div>
+                  <div className="detail-item"><span>Sheet 03</span><strong>SDN Material</strong><p>{isAdmin ? "Material category totals and units for every SDN." : "Your SDN's material category totals and units only."}</p></div>
+                  <div className="detail-item"><span>Sheet 04</span><strong>Project Components</strong><p>{isAdmin ? "Every SDN's component-wise TS count, linked amount and work-line count, plus Division Totals." : "Your SDN's component-wise TS counts, linked amounts and work-line counts. No Division Totals."}</p></div>
                 </div>
-                <p className="inline-note">{isAdmin ? "Division Admin exports all SDN TS details." : "Your TS Register export is limited to your assigned SDN. Division-wide sheets contain aggregate figures only."}</p>
+                <p className="inline-note">{isAdmin ? "Division Admin receives all four worksheets for the entire division, including every SDN and Division Totals." : "All four worksheets are restricted to " + (user.sdnName || "your assigned SDN") + ". Other SDNs' records, summaries and totals are excluded from this download."}</p>
               </div>
             </>
           )}
