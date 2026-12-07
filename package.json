@@ -1,0 +1,14 @@
+{
+  "name": "bodeli-rdss-portal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {"dev":"next dev","build":"next build","start":"next start","typecheck":"tsc --noEmit"},
+  "dependencies": {
+    "better-auth":"1.7.29","exceljs":"4.4.0","next":"16.5.0","nodemailer":"6.10.1",
+    "pg":"8.16.3","postgres":"3.4.9","react":"19.2.0","react-dom":"19.2.0"
+  },
+  "devDependencies": {
+    "@types/node":"22.19.1","@types/nodemailer":"6.4.17","@types/pg":"8.15.5",
+    "@types/react":"19.2.7","@types/react-dom":"19.2.3","typescript":"5.9.3"
+  }
+}
