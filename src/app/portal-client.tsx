@@ -509,10 +509,10 @@ export default function PortalClient({ initialUser }: { initialUser: User }) {
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td>{item.sdn_name}</td>
                       <td>{number(item.ts_count, language)}</td><td className="amount">{money(item.amount_rupees, language)}</td><td>{number(item.work_line_count, language)}</td>
                     </tr>),
-                    {isAdmin && <tr className="total-row" key={group.component_id + "-division-total"}>
+                    isAdmin ? <tr className="total-row" key={group.component_id + "-division-total"}>
                       <td>{group.project_name}</td><td className="table-primary">{group.component_name}</td><td className="table-primary">Division Total</td>
                       <td>{number(group.ts_count, language)}</td><td className="amount">{money(group.amount_rupees, language)}</td><td>{number(group.work_line_count, language)}</td>
-                    </tr>},
+                    </tr> : null,
                   ])}</tbody></table></div>
                 <p className="inline-note">{isAdmin ? "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique division-wide TS amount." : "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique TS amount within your SDN."}</p>
               </div>
