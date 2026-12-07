@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getAppAccess, isDivisionAdmin } from "@/lib/access";
+import { getPortalAccess, isDivisionAdmin } from "@/lib/access";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ function makeTemporaryPassword() {
 
 export async function GET() {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     if (!isDivisionAdmin(access)) return denied();
 
@@ -38,7 +38,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     if (!isDivisionAdmin(access)) return denied();
 
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     if (!isDivisionAdmin(access)) return denied();
 
