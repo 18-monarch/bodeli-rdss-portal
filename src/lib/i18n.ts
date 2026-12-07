@@ -442,6 +442,7 @@ const gu: Record<string, string> = {
   "Staff access re-enabled.": "સ્ટાફ ઍક્સેસ ફરી સક્રિય કરવામાં આવી.",
   "Access update failed.": "ઍક્સેસ અપડેટ નિષ્ફળ ગયું.",
   "Language preference could not be saved.": "ભાષાની પસંદગી સાચવી શકાઈ નથી.",
+  "Language preference saved.": "ભાષાની પસંદગી સાચવાઈ ગઈ.",
   "Email or password is incorrect.": "ઇમેઇલ અથવા પાસવર્ડ ખોટો છે.",
   "This account has no active portal access. Contact the Division Admin.": "આ ખાતાને પોર્ટલની સક્રિય ઍક્સેસ નથી. વિભાગ એડમિનનો સંપર્ક કરો.",
   "Sign-in failed. Please try again.": "સાઇન-ઇન નિષ્ફળ ગયું. ફરી પ્રયાસ કરો.",
@@ -479,7 +480,7 @@ export function translateText(text: string, language: Language): string {
     const suffix = pattern.slice(wildcard + 1);
     if (text.startsWith(prefix) && text.endsWith(suffix) && text.length >= prefix.length + suffix.length) {
       const value = text.slice(prefix.length, text.length - suffix.length);
-      return replacement.replace("{value}", value);
+      return replacement.includes("{value}") ? replacement.replace("{value}", value) : replacement.replace("*", value);
     }
   }
   return text;
