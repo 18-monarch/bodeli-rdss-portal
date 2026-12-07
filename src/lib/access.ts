@@ -41,3 +41,12 @@ export async function getAppAccess(): Promise<AppAccess | null> {
 }
 
 export const isDivisionAdmin = (access: AppAccess) => access.role === "DIVISION_ADMIN";
+
+/**
+ * Portal APIs require a completed first-login credential change. Keep the
+ * account-setup and session endpoints on getAppAccess so users can complete it.
+ */
+export async function getPortalAccess(): Promise<AppAccess | null> {
+  const access = await getAppAccess();
+  return access && !access.mustChangePassword ? access : null;
+}
