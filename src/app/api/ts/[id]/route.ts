@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getAppAccess, isDivisionAdmin } from "@/lib/access";
+import { getPortalAccess, isDivisionAdmin } from "@/lib/access";
 import { normalizeMaterial, upperCapacity, MATERIAL_CATEGORIES, type MaterialInput } from "@/lib/materials";
 
 export const runtime = "nodejs";
@@ -10,7 +10,7 @@ type WorkInput = { type: "FEEDER" | "WORK_LINE"; name: string; remarks?: string 
 
 export async function GET(_request: Request, context: Ctx) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     const { id } = await context.params;
     const sql = db();
@@ -40,7 +40,7 @@ export async function GET(_request: Request, context: Ctx) {
 
 export async function PATCH(request: Request, context: Ctx) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     if (!isDivisionAdmin(access)) return NextResponse.json({ error: "Division Admin access is required." }, { status: 403 });
     const { id } = await context.params;
@@ -132,7 +132,7 @@ export async function PATCH(request: Request, context: Ctx) {
 
 export async function DELETE(request: Request, context: Ctx) {
   try {
-    const access = await getAppAccess();
+    const access = await getPortalAccess();
     if (!access) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     if (!isDivisionAdmin(access)) return NextResponse.json({ error: "Division Admin access is required." }, { status: 403 });
     const { id } = await context.params;
