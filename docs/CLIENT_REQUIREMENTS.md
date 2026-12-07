@@ -29,7 +29,7 @@ This document records the workflow visible in the supplied client conversation s
 - Cumulative periods: Day, Week, Month and All Time.
 - Reporting period boundaries use India Standard Time. Week is Monday through Sunday.
 - Division summary includes SDN-wise TS count and amount, feeder/work-line counts and material totals.
-- Project Component Summary includes SDN-wise TS count and work-line count. A TS attached to more than one component counts once under each selected component.
+- Project Component Summary includes SDN-wise TS count, linked TS amount and work-line count, followed by a Division Total for each component. A TS attached to more than one component counts once under each selected component. Its full TS amount is shown under every linked component (it is not split or allocated), so component linked-amount totals are not additive as a unique division total. Use SDN TS Amount for the unique division-wide TS amount. Work-line count includes `WORK_LINE` entries only, not feeders.
 - The dashboard refreshes automatically.
 - Export workbook sheets: TS Register, SDN TS Amount, SDN Material and Project Components.
 - SDN Staff exports only their own detailed TS Register; division-wide sheets remain aggregate-only.
