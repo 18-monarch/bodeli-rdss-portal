@@ -535,6 +535,33 @@ const gu: Record<string, string> = {
   "e.g. 25 To 63": "દા.ત. 25 થી 63",
 };
 
+Object.assign(hi, {
+  "Live portal data": "लाइव पोर्टल डेटा",
+  "My SDN Summary": "मेरे SDN का सारांश",
+  "Your SDN's progress for *.": "{value} के लिए आपके SDN की प्रगति।",
+  "Within your assigned SDN": "आपके निर्धारित SDN के भीतर",
+  "Assigned SDN": "निर्धारित SDN",
+  "Your reporting scope": "आपकी रिपोर्टिंग सीमा",
+  "Your SDN TS Progress": "आपके SDN की TS प्रगति",
+  "Only your assigned SDN's aggregate data is shown.": "केवल आपके निर्धारित SDN का समेकित डेटा दिखाया जाता है।",
+  "My SDN Material Summary": "मेरे SDN की सामग्री का सारांश",
+  "Use SDN TS Amount for the unique TS amount within your SDN.": "आपके SDN की विशिष्ट TS राशि के लिए SDN TS Amount देखें।",
+  "Your SDN aggregate": "आपके SDN का समेकित डेटा",
+});
+Object.assign(gu, {
+  "Live portal data": "લાઇવ પોર્ટલ ડેટા",
+  "My SDN Summary": "મારા SDN નો સારાંશ",
+  "Your SDN's progress for *.": "* માટે તમારા SDN ની પ્રગતિ.",
+  "Within your assigned SDN": "તમારા ફાળવેલ SDN ની અંદર",
+  "Assigned SDN": "ફાળવેલ SDN",
+  "Your reporting scope": "તમારી રિપોર્ટિંગ મર્યાદા",
+  "Your SDN TS Progress": "તમારા SDN ની TS પ્રગતિ",
+  "Only your assigned SDN's aggregate data is shown.": "માત્ર તમારા ફાળવેલ SDN નો સંકલિત ડેટા દર્શાવવામાં આવે છે.",
+  "My SDN Material Summary": "મારા SDN ની સામગ્રીનો સારાંશ",
+  "Use SDN TS Amount for the unique TS amount within your SDN.": "તમારા SDN ની અનન્ય TS રકમ માટે SDN TS Amount જુઓ.",
+  "Your SDN aggregate": "તમારા SDN નો સંકલિત ડેટા",
+});
+
 const dictionaries: Record<Exclude<Language, "en">, Record<string, string>> = { hi, gu };
 
 export function translateText(text: string, language: Language): string {
