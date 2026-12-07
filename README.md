@@ -4,7 +4,7 @@ A responsive, role-restricted portal for the Bodeli Division TS Register, RDSS c
 
 ## Application modules
 
-- **Dashboard:** Day, Week, Month and All Time cumulative summaries, SDN-wise totals, material totals and project-component progress.
+- **Dashboard:** Day, Week, Month and All Time cumulative summaries, SDN-wise totals, material totals and project-component progress with SDN-wise TS counts, linked amounts, work-line counts and component Division Totals.
 - **New TS:** Review-first registration with multiple project components, feeders, work lines and material rows.
 - **TS Register:** Confirmed records filtered by server-enforced role and SDN access.
 - **Reports:** Excel workbook with TS Register, SDN TS Amount, SDN Material and Project Components worksheets.
@@ -30,7 +30,7 @@ All authorization is checked server-side against the active `user_access` record
 ## Data rules
 
 - TS number is unique per SDN after normalization.
-- A TS can be linked to multiple project components and is counted once per selected component.
+- A TS can be linked to multiple project components and is counted once per selected component. Its full amount is shown as a linked amount under each selected component (not split), so component linked-amount totals are not additive; the SDN TS Amount sheet remains the unique division-wide amount. Component work-line counts include only `WORK_LINE` entries, not feeders.
 - TC Capacity preserves the entered text; cumulative capacity uses the upper numeric value.
 - DODP quantity is stored in Nos.; other line materials are normalized to km. Original input quantity/unit is retained.
 - Reporting periods use India Standard Time. Weekly ranges run Monday through Sunday.
