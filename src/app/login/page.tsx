@@ -52,6 +52,7 @@ export default function LoginPage() {
           <span>Only accounts approved by the Division Admin can sign in.</span>
           <span>Forgot your password? Contact the Division Admin for a reset.</span>
         </div>
+        <p className="login-foot"><a href="/setup-admin">First-time Division Admin setup</a></p>
       </section>
       <aside className="login-aside">
         <div className="aside-kicker">BODELI DIVISION</div>
