@@ -562,6 +562,13 @@ Object.assign(gu, {
   "Your SDN aggregate": "તમારા SDN નો સંકલિત ડેટા",
 });
 
+Object.assign(hi, {
+  "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique TS amount within your SDN.": "किसी TS को कई घटकों से जोड़ा गया हो, तो उसकी पूरी राशि प्रत्येक जुड़े हुए घटक में गिनी जाती है। घटक-वार लिंक की गई राशियों को जोड़कर कुल न निकालें; अपने SDN की कुल TS राशि के लिए SDN TS Amount देखें।",
+});
+Object.assign(gu, {
+  "A TS linked to multiple components contributes its full amount to each linked component. Component linked-amount totals are not additive; use SDN TS Amount for the unique TS amount within your SDN.": "એક TS ઘણા ઘટકો સાથે જોડાયેલ હોય, તો તેની સંપૂર્ણ રકમ દરેક જોડાયેલા ઘટકમાં ગણાય છે. ઘટક મુજબની જોડાયેલી રકમોનો સરવાળો ન કરવો; તમારા SDN ની કુલ TS રકમ માટે SDN TS Amount જુઓ.",
+});
+
 const dictionaries: Record<Exclude<Language, "en">, Record<string, string>> = { hi, gu };
 
 export function translateText(text: string, language: Language): string {
