@@ -19,7 +19,10 @@ const authPool = (globalThis.__bodeliAuthPool ??= new Pool({
   application_name: "bodeli-rdss-auth",
 }));
 
+const deploymentUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined;
+const authBaseUrl = deploymentUrl ?? process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL;
 const trustedOrigins = [
+  authBaseUrl,
   process.env.BETTER_AUTH_URL,
   process.env.NEXT_PUBLIC_APP_URL,
   "http://localhost:3000",
@@ -27,7 +30,7 @@ const trustedOrigins = [
 
 export const auth = betterAuth({
   database: authPool,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: authBaseUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins,
   emailAndPassword: {
