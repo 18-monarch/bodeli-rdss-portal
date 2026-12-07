@@ -8,5 +8,5 @@ export default async function ChangePasswordPage() {
   const access = await getAppAccess().catch(() => null);
   if (!access) redirect("/login");
   if (!access.mustChangePassword) redirect("/");
-  return <ChangePasswordForm displayName={access.displayName} email={access.email} preferredLanguage={access.preferredLanguage} />;
+  return <ChangePasswordForm displayName={access.displayName} email={access.email} />;
 }
