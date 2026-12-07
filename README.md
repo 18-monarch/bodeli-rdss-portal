@@ -8,7 +8,7 @@ A responsive, role-restricted portal for the Bodeli Division TS Register, RDSS c
 - **New TS:** Review-first registration with multiple project components, feeders, work lines and material rows.
 - **TS Register:** Confirmed records filtered by server-enforced role and SDN access.
 - **Reports:** Excel workbook with TS Register, SDN TS Amount, SDN Material and Project Components worksheets.
-- **Staff Access:** Division Admin grant, reassign, re-enable and revoke actions.
+- **Staff Access:** Division Admin can create staff accounts, issue/reset one-time passwords, reassign, re-enable and revoke access.
 - **Audit Log:** Recorded TS creation, Admin correction/soft deletion, attachments and access changes.
 
 ## Roles and visibility
@@ -17,7 +17,15 @@ A responsive, role-restricted portal for the Bodeli Division TS Register, RDSS c
 - **SDN Staff** can create TS for their assigned SDN and see detailed TS records for that SDN only. Other SDNs are visible only as cumulative aggregate figures.
 - SDN Staff cannot edit or delete a confirmed TS record.
 
-All authorization is checked server-side against the active `user_access` record. The browser does not connect directly to the database.
+All authorization is checked server-side against the active `user_access` record. Portal data APIs also remain unavailable until a staff member completes the forced first-login password change. The browser does not connect directly to the database.
+
+## Authentication
+
+- Staff sign in using their pre-approved office email address and a password.
+- Public sign-up is disabled. Only Division Admin can provision accounts.
+- New or reset staff accounts receive a randomly generated temporary password, shown once to the Division Admin. The staff member must change it on first sign-in.
+- A one-time, token-protected `/setup-admin` flow lets the Division Admin choose the initial password. It becomes unavailable after the credential account exists.
+- No SMTP relay, Google Workspace, MGVCL internal API or other MGVCL system integration is required.
 
 ## Data rules
 
@@ -31,10 +39,9 @@ All authorization is checked server-side against the active `user_access` record
 ## Environment and security
 
 - Neon PostgreSQL is the system of record.
-- Better Auth email OTP is configured for pre-approved staff identities; sign-up is disabled.
-- Staff OTP delivery requires the approved MGVCL SMTP relay. The application fails closed until the SMTP settings are configured.
+- Staging and production use separate Neon branches and separate Vercel secrets.
 - The public GitHub repository contains source only. Do not commit credentials, office email lists, TS records, client screenshots or any other private data.
-- Staging and production must use separate database branches and Vercel environment variables.
+- Never store passwords in plaintext. All account credentials use Better Auth's password hashing.
 
 ## Local development
 
