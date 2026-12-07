@@ -266,6 +266,9 @@ const hi: Record<string, string> = {
   "Choose a new password, not the temporary password.": "अस्थायी पासवर्ड के बजाय नया पासवर्ड चुनें।",
   "Could not update the password.": "पासवर्ड अपडेट नहीं हो सका।",
   "Password updated, but account setup could not be completed. Sign in again.": "पासवर्ड अपडेट हुआ, लेकिन खाता सेटअप पूरा नहीं हो सका। फिर से साइन इन करें।",
+  "metres": "मीटर",
+  "Nos.": "नग",
+  "e.g. 25 To 63": "उदाहरण: 25 से 63",
 };
 
 const gu: Record<string, string> = {
@@ -527,6 +530,9 @@ const gu: Record<string, string> = {
   "Choose a new password, not the temporary password.": "અસ્થાયી પાસવર્ડની જગ્યાએ નવો પાસવર્ડ પસંદ કરો.",
   "Could not update the password.": "પાસવર્ડ અપડેટ થઈ શક્યો નથી.",
   "Password updated, but account setup could not be completed. Sign in again.": "પાસવર્ડ અપડેટ થયો, પરંતુ ખાતાનું સેટઅપ પૂર્ણ થઈ શક્યું નથી. ફરી સાઇન ઇન કરો.",
+  "metres": "મીટર",
+  "Nos.": "નંગ",
+  "e.g. 25 To 63": "દા.ત. 25 થી 63",
 };
 
 const dictionaries: Record<Exclude<Language, "en">, Record<string, string>> = { hi, gu };
